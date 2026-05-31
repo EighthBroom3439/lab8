@@ -1,908 +1,348 @@
-[![CMake CI](https://github.com/EighthBroom3439/lab7/actions/workflows/ci.yml/badge.svg)](https://github.com/EighthBroom3439/lab7/actions/workflows/ci.yml)
-# Laboratory work VII
+[![CMake CI](https://github.com/EighthBroom3439/lab8/actions/workflows/ci.yml/badge.svg)](https://github.com/EighthBroom3439/lab8/actions/workflows/ci.yml)
+# Laboratory work VIII
 
-Цель данной лабораторной работы заключалась в том, чтобы ознакомиться с системами управления пакетами на примере Hunter, однако для удобства и из-за того, что Hunter устарел, было принято решение использовать FetchContent.
+Цель данной лабораторной работы заключалась в том, чтобы ознакомиться с системами автоматизации развертывания и управления приложениями на примере Docker.
 B данной работе было выполнено следующее:
 
 ## 1. Был скопирован репозиторий из предыдущей лабораторной работы
 ```bash
 vdeo@deo:~$ export GITHUB_USERNAME=EighthBroom3439
 vdeo@deo:~$ cd ${GITHUB_USERNAME}/workspace/
-vdeo@deo:~/EighthBroom3439/workspace$ git clone https://github.com/${GITHUB_USERNAME}/lab6 projects/lab07
-Клонирование в «projects/lab07»...
-remote: Enumerating objects: 120, done.
-remote: Counting objects: 100% (120/120), done.
-remote: Compressing objects: 100% (61/61), done.
-remote: Total 120 (delta 42), reused 119 (delta 41), pack-reused 0 (from 0)
-Получение объектов: 100% (120/120), 36.78 КиБ | 523.00 КиБ/с, готово.
-Определение изменений: 100% (42/42), готово.
-vdeo@deo:~/EighthBroom3439/workspace$ cd projects/lab07
-vdeo@deo:~/EighthBroom3439/workspace/projects/lab07$ git remote remove origin
-vdeo@deo:~/EighthBroom3439/workspace/projects/lab07$ git remote add origin https://github.com/${GITHUB_USERNAME}/lab7
+vdeo@deo:~/EighthBroom3439/workspace$ git clone https://github.com/${GITHUB_USERNAME}/lab7 projects/lab08
+Клонирование в «projects/lab08»...
+remote: Enumerating objects: 138, done.
+remote: Counting objects: 100% (138/138), done.
+remote: Compressing objects: 100% (68/68), done.
+remote: Total 138 (delta 51), reused 135 (delta 48), pack-reused 0 (from 0)
+Получение объектов: 100% (138/138), 45.09 КиБ | 659.00 КиБ/с, готово.
+Определение изменений: 100% (51/51), готово.
+vdeo@deo:~/EighthBroom3439/workspace$ cd projects/lab08
+vdeo@deo:~/EighthBroom3439/workspace/projects/lab08$ git remote remove origin
+vdeo@deo:~/EighthBroom3439/workspace/projects/lab08$ git remote add origin https://github.com/${GITHUB_USERNAME}/lab8
 ```
 
-## 2. Был отредактирован файл CMakeLists.txt
+## 2. Был написан Dockerfile
 ```bash
-vdeo@deo:~/EighthBroom3439/workspace/projects/lab07$ cat CMakeLists.txt 
-cmake_minimum_required(VERSION 3.4)
-
-set(CMAKE_CXX_STANDARD 11)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-
-option(BUILD_EXAMPLES "Build examples" OFF)
-option(BUILD_TESTS "Build tests" ON)
-
-project(print)
-
-set(PRINT_VERSION_MAJOR 0)
-set(PRINT_VERSION_MINOR 1)
-set(PRINT_VERSION_PATCH 0)
-set(PRINT_VERSION_TWEAK 0)
-set(PRINT_VERSION
-  ${PRINT_VERSION_MAJOR}.${PRINT_VERSION_MINOR}.${PRINT_VERSION_PATCH}.${PRINT_VERSION_TWEAK})
-set(PRINT_VERSION_STRING "v${PRINT_VERSION}")
-
-add_library(print STATIC ${CMAKE_CURRENT_SOURCE_DIR}/sources/print.cpp)
-
-target_include_directories(print PUBLIC
-  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-  $<INSTALL_INTERFACE:include>
-)
-
-if(BUILD_EXAMPLES)
-  file(GLOB EXAMPLE_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/examples/*.cpp")
-  foreach(EXAMPLE_SOURCE ${EXAMPLE_SOURCES})
-    get_filename_component(EXAMPLE_NAME ${EXAMPLE_SOURCE} NAME_WE)
-    add_executable(${EXAMPLE_NAME} ${EXAMPLE_SOURCE})
-    target_link_libraries(${EXAMPLE_NAME} print)
-    install(TARGETS ${EXAMPLE_NAME}
-      RUNTIME DESTINATION bin
-    )
-  endforeach(EXAMPLE_SOURCE ${EXAMPLE_SOURCES})
-endif()
-
-install(TARGETS print
-    EXPORT print-config
-    ARCHIVE DESTINATION lib
-    LIBRARY DESTINATION lib
-)
-
-install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/include/ DESTINATION include)
-install(EXPORT print-config DESTINATION cmake)
-
-include(FetchContent)
-FetchContent_Declare(
-    googletest
-    GIT_REPOSITORY https://github.com/google/googletest.git
-    GIT_TAG        v1.15.2
-)
-FetchContent_MakeAvailable(googletest)
-
-if(BUILD_TESTS)
-  enable_testing()
-  file(GLOB ${PROJECT_NAME}_TEST_SOURCES tests/*.cpp)
-  add_executable(check ${${PROJECT_NAME}_TEST_SOURCES})
-  target_link_libraries(check ${PROJECT_NAME} GTest::gtest_main)
-  add_test(NAME check COMMAND check)
-endif()
-
-include(CPackConfig.cmake)
-```
-
-## 3. Была произведена ручная сборка и запущен тест
-```bash
-vdeo@deo:~/EighthBroom3439/workspace/projects/lab07$ cmake -H. -B_builds -DBUILD_TESTS=ON
-CMake Deprecation Warning at CMakeLists.txt:1 (cmake_minimum_required):
-  Compatibility with CMake < 3.10 will be removed from a future version of
-  CMake.
-
-  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
-  to tell CMake that the project requires at least <min> but has been updated
-  to work with policies introduced by <max> or earlier.
-
-
--- The C compiler identification is GNU 14.2.0
--- The CXX compiler identification is GNU 14.2.0
--- Detecting C compiler ABI info
--- Detecting C compiler ABI info - done
--- Check for working C compiler: /usr/bin/cc - skipped
--- Detecting C compile features
--- Detecting C compile features - done
--- Detecting CXX compiler ABI info
--- Detecting CXX compiler ABI info - done
--- Check for working CXX compiler: /usr/bin/c++ - skipped
--- Detecting CXX compile features
--- Detecting CXX compile features - done
--- Performing Test CMAKE_HAVE_LIBC_PTHREAD
--- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
--- Found Threads: TRUE
--- Configuring done (9.4s)
--- Generating done (0.0s)
--- Build files have been written to: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_builds
-vdeo@deo:~/EighthBroom3439/workspace/projects/lab07$ cmake --build _builds
-[  8%] Building CXX object CMakeFiles/print.dir/sources/print.cpp.o
-[ 16%] Linking CXX static library libprint.a
-[ 16%] Built target print
-[ 25%] Building CXX object _deps/googletest-build/googletest/CMakeFiles/gtest.dir/src/gtest-all.cc.o
-[ 33%] Linking CXX static library ../../../lib/libgtest.a
-[ 33%] Built target gtest
-[ 41%] Building CXX object _deps/googletest-build/googletest/CMakeFiles/gtest_main.dir/src/gtest_main.cc.o
-[ 50%] Linking CXX static library ../../../lib/libgtest_main.a
-[ 50%] Built target gtest_main
-[ 58%] Building CXX object CMakeFiles/check.dir/tests/test1.cpp.o
-[ 66%] Linking CXX executable check
-[ 66%] Built target check
-[ 75%] Building CXX object _deps/googletest-build/googlemock/CMakeFiles/gmock.dir/src/gmock-all.cc.o
-[ 83%] Linking CXX static library ../../../lib/libgmock.a
-[ 83%] Built target gmock
-[ 91%] Building CXX object _deps/googletest-build/googlemock/CMakeFiles/gmock_main.dir/src/gmock_main.cc.o
-[100%] Linking CXX static library ../../../lib/libgmock_main.a
-[100%] Built target gmock_main
-vdeo@deo:~/EighthBroom3439/workspace/projects/lab07$ cmake --build _builds --target test
-Running tests...
-Test project /home/vdeo/EighthBroom3439/workspace/projects/lab07/_builds
-    Start 1: check
-1/1 Test #1: check ............................   Passed    0.00 sec
-
-100% tests passed, 0 tests failed out of 1
-
-Total Test time (real) =   0.04 sec
-```
-## 4. Также было проверено, что FetchContent успешно скачал и собрал GTest
-
-```bash
-vdeo@deo:~/EighthBroom3439/workspace/projects/lab07$ ls -la _builds/_deps/
-итого 20
-drwxrwxr-x 5 vdeo vdeo 4096 мая 31 15:02 .
-drwxrwxr-x 7 vdeo vdeo 4096 мая 31 15:03 ..
-drwxrwxr-x 5 vdeo vdeo 4096 мая 31 15:02 googletest-build
-drwxrwxr-x 8 vdeo vdeo 4096 мая 31 15:02 googletest-src
-drwxrwxr-x 4 vdeo vdeo 4096 мая 31 15:02 googletest-subbuild
-```
-
-## 5. Был написан demo
-```bash
-vdeo@deo:~/EighthBroom3439/workspace/projects/lab07$ mkdir -p demo
-vdeo@deo:~/EighthBroom3439/workspace/projects/lab07$ cat > demo/main.cpp << 'EOF'
-> #include <print.hpp>
-> #include <cstdlib>
-> #include <iostream>
-> #include <fstream>
+vdeo@deo:~/EighthBroom3439/workspace/projects/lab08$ cat > Dockerfile << 'EOF'
+> FROM ubuntu:20.04
 > 
-> int main(int argc, char* argv[])
-> {
->     const char* log_path = std::getenv("LOG_PATH");
->     if (log_path == nullptr)
->     {
->         std::cerr << "undefined environment variable: LOG_PATH" << std::endl;
->         return 1;
->     }
->     std::string text;
->     while (std::cin >> text)
->     {
->         std::ofstream out(log_path, std::ios_base::app);
->         print(text, out);
->         out << std::endl;
->     }
->     return 0;
-> }
+> ENV DEBIAN_FRONTEND=noninteractive
+> ENV TZ=Etc/UTC
+> 
+> RUN apt update
+> RUN apt install -yy gcc g++ cmake git
+> 
+> COPY . print/
+> WORKDIR print
+> 
+> RUN cmake -H. -B_build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=_install
+> RUN cmake --build _build
+> RUN cmake --build _build --target install
+> 
+> ENV LOG_PATH /home/logs/log.txt
+> 
+> VOLUME /home/logs
+> 
+> WORKDIR _install/bin
+> 
+> ENTRYPOINT ./demo
 > EOF
 ```
-
-## 6. Был отредактирован CMakeLists.txt
+## 3. Был установлен сам Docker
 ```bash
-vdeo@deo:~/EighthBroom3439/workspace/projects/lab07$ cat >> CMakeLists.txt << 'EOF'
-> 
-> add_executable(demo ${CMAKE_CURRENT_SOURCE_DIR}/demo/main.cpp)
-> target_link_libraries(demo print)
-> install(TARGETS demo RUNTIME DESTINATION bin)
-> EOF
-vdeo@deo:~/EighthBroom3439/workspace/projects/lab07$ tail -n 5 CMakeLists.txt 
-include(CPackConfig.cmake)
-
-add_executable(demo ${CMAKE_CURRENT_SOURCE_DIR}/demo/main.cpp)
-target_link_libraries(demo print)
-install(TARGETS demo RUNTIME DESTINATION bin)
-```
-
-## 7. Проект был пересобран для включения demo в себя
-```bash
-vdeo@deo:~/EighthBroom3439/workspace/projects/lab07$ rm -rf _builds
-vdeo@deo:~/EighthBroom3439/workspace/projects/lab07$ cmake -H. -B_builds -DBUILD_TESTS=ON
-CMake Deprecation Warning at CMakeLists.txt:1 (cmake_minimum_required):
-  Compatibility with CMake < 3.10 will be removed from a future version of
-  CMake.
-
-  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
-  to tell CMake that the project requires at least <min> but has been updated
-  to work with policies introduced by <max> or earlier.
-
-
--- The C compiler identification is GNU 14.2.0
--- The CXX compiler identification is GNU 14.2.0
--- Detecting C compiler ABI info
--- Detecting C compiler ABI info - done
--- Check for working C compiler: /usr/bin/cc - skipped
--- Detecting C compile features
--- Detecting C compile features - done
--- Detecting CXX compiler ABI info
--- Detecting CXX compiler ABI info - done
--- Check for working CXX compiler: /usr/bin/c++ - skipped
--- Detecting CXX compile features
--- Detecting CXX compile features - done
--- Performing Test CMAKE_HAVE_LIBC_PTHREAD
--- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
--- Found Threads: TRUE
--- Configuring done (8.2s)
--- Generating done (0.0s)
--- Build files have been written to: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_builds
-vdeo@deo:~/EighthBroom3439/workspace/projects/lab07$ cmake --build _builds
-[  7%] Building CXX object CMakeFiles/print.dir/sources/print.cpp.o
-[ 14%] Linking CXX static library libprint.a
-[ 14%] Built target print
-[ 21%] Building CXX object _deps/googletest-build/googletest/CMakeFiles/gtest.dir/src/gtest-all.cc.o
-[ 28%] Linking CXX static library ../../../lib/libgtest.a
-[ 28%] Built target gtest
-[ 35%] Building CXX object _deps/googletest-build/googletest/CMakeFiles/gtest_main.dir/src/gtest_main.cc.o
-[ 42%] Linking CXX static library ../../../lib/libgtest_main.a
-[ 42%] Built target gtest_main
-[ 50%] Building CXX object CMakeFiles/check.dir/tests/test1.cpp.o
-[ 57%] Linking CXX executable check
-[ 57%] Built target check
-[ 64%] Building CXX object CMakeFiles/demo.dir/demo/main.cpp.o
-[ 71%] Linking CXX executable demo
-[ 71%] Built target demo
-[ 78%] Building CXX object _deps/googletest-build/googlemock/CMakeFiles/gmock.dir/src/gmock-all.cc.o
-[ 85%] Linking CXX static library ../../../lib/libgmock.a
-[ 85%] Built target gmock
-[ 92%] Building CXX object _deps/googletest-build/googlemock/CMakeFiles/gmock_main.dir/src/gmock_main.cc.o
-[100%] Linking CXX static library ../../../lib/libgmock_main.a
-[100%] Built target gmock_main
-```
-
-## 8. Был скачан Polly и проведено тестирование проекта через него
-```bash
-vdeo@deo:~/EighthBroom3439/workspace/projects/lab07$ mkdir -p tools
-vdeo@deo:~/EighthBroom3439/workspace/projects/lab07$ git submodule add https://github.com/ruslo/polly tools/polly
-Клонирование в «/home/vdeo/EighthBroom3439/workspace/projects/lab07/tools/polly»...
-remote: Enumerating objects: 6578, done.
-remote: Counting objects: 100% (29/29), done.
-remote: Compressing objects: 100% (12/12), done.
-remote: Total 6578 (delta 21), reused 17 (delta 17), pack-reused 6549 (from 2)
-Получение объектов: 100% (6578/6578), 1.68 МиБ | 2.18 МиБ/с, готово.
-Определение изменений: 100% (4551/4551), готово.
-vdeo@deo:~/EighthBroom3439/workspace/projects/lab07$ tools/polly/bin/polly.py --test
-Python version: 3.13
-Build dir: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_builds/default
-Execute command: [
-  `which`
-  `cmake`
-]
-
-[/home/vdeo/EighthBroom3439/workspace/projects/lab07]> "which" "cmake"
-
-/usr/bin/cmake
-Execute command: [
-  `cmake`
-  `--version`
-]
-
-[/home/vdeo/EighthBroom3439/workspace/projects/lab07]> "cmake" "--version"
-
-cmake version 3.31.6
-
-CMake suite maintained and supported by Kitware (kitware.com/cmake).
-Execute command: [
-  `cmake`
-  `-H.`
-  `-B/home/vdeo/EighthBroom3439/workspace/projects/lab07/_builds/default`
-  `-DCMAKE_TOOLCHAIN_FILE=/home/vdeo/EighthBroom3439/workspace/projects/lab07/tools/polly/default.cmake`
-]
-
-[/home/vdeo/EighthBroom3439/workspace/projects/lab07]> "cmake" "-H." "-B/home/vdeo/EighthBroom3439/workspace/projects/lab07/_builds/default" "-DCMAKE_TOOLCHAIN_FILE=/home/vdeo/EighthBroom3439/workspace/projects/lab07/tools/polly/default.cmake"
-
-CMake Deprecation Warning at CMakeLists.txt:1 (cmake_minimum_required):
-  Compatibility with CMake < 3.10 will be removed from a future version of
-  CMake.
-
-  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
-  to tell CMake that the project requires at least <min> but has been updated
-  to work with policies introduced by <max> or earlier.
-
-
--- [polly] Used toolchain: Default
--- The C compiler identification is GNU 14.2.0
--- The CXX compiler identification is GNU 14.2.0
--- Detecting C compiler ABI info
--- Detecting C compiler ABI info - done
--- Check for working C compiler: /usr/bin/cc - skipped
--- Detecting C compile features
--- Detecting C compile features - done
--- Detecting CXX compiler ABI info
--- Detecting CXX compiler ABI info - done
--- Check for working CXX compiler: /usr/bin/c++ - skipped
--- Detecting CXX compile features
--- Detecting CXX compile features - done
--- Performing Test CMAKE_HAVE_LIBC_PTHREAD
--- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
--- Found Threads: TRUE
--- Configuring done (15.2s)
--- Generating done (0.0s)
--- Build files have been written to: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_builds/default
-Execute command: [
-  `cmake`
-  `--build`
-  `/home/vdeo/EighthBroom3439/workspace/projects/lab07/_builds/default`
-  `--`
-]
-
-[/home/vdeo/EighthBroom3439/workspace/projects/lab07]> "cmake" "--build" "/home/vdeo/EighthBroom3439/workspace/projects/lab07/_builds/default" "--"
-
-[  7%] Building CXX object CMakeFiles/print.dir/sources/print.cpp.o
-[ 14%] Linking CXX static library libprint.a
-[ 14%] Built target print
-[ 21%] Building CXX object _deps/googletest-build/googletest/CMakeFiles/gtest.dir/src/gtest-all.cc.o
-[ 28%] Linking CXX static library ../../../lib/libgtest.a
-[ 28%] Built target gtest
-[ 35%] Building CXX object _deps/googletest-build/googletest/CMakeFiles/gtest_main.dir/src/gtest_main.cc.o
-[ 42%] Linking CXX static library ../../../lib/libgtest_main.a
-[ 42%] Built target gtest_main
-[ 50%] Building CXX object CMakeFiles/check.dir/tests/test1.cpp.o
-[ 57%] Linking CXX executable check
-[ 57%] Built target check
-[ 64%] Building CXX object CMakeFiles/demo.dir/demo/main.cpp.o
-[ 71%] Linking CXX executable demo
-[ 71%] Built target demo
-[ 78%] Building CXX object _deps/googletest-build/googlemock/CMakeFiles/gmock.dir/src/gmock-all.cc.o
-[ 85%] Linking CXX static library ../../../lib/libgmock.a
-[ 85%] Built target gmock
-[ 92%] Building CXX object _deps/googletest-build/googlemock/CMakeFiles/gmock_main.dir/src/gmock_main.cc.o
-[100%] Linking CXX static library ../../../lib/libgmock_main.a
-[100%] Built target gmock_main
-Run tests
-Execute command: [
-  `ctest`
-]
-
-[/home/vdeo/EighthBroom3439/workspace/projects/lab07/_builds/default]> "ctest"
-
-Test project /home/vdeo/EighthBroom3439/workspace/projects/lab07/_builds/default
-    Start 1: check
-1/1 Test #1: check ............................   Passed    0.00 sec
-
-100% tests passed, 0 tests failed out of 1
-
-Total Test time (real) =   0.00 sec
--
-Log saved: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_logs/polly/default/log.txt
--
-Generate: 0:00:16.259036s
-Build: 0:00:11.514217s
-Test: 0:00:00.019347s
--
-Total: 0:00:27.792975s
--
-SUCCESS
-```
-
-## 9. Проект был устновлен посредством Polly
-```bash
-vdeo@deo:~/EighthBroom3439/workspace/projects/lab07$ tools/polly/bin/polly.py --install --reconfig
-Python version: 3.13
-Build dir: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_builds/default
-Execute command: [
-  `which`
-  `cmake`
-]
-
-[/home/vdeo/EighthBroom3439/workspace/projects/lab07]> "which" "cmake"
-
-/usr/bin/cmake
-Execute command: [
-  `cmake`
-  `--version`
-]
-
-[/home/vdeo/EighthBroom3439/workspace/projects/lab07]> "cmake" "--version"
-
-cmake version 3.31.6
-
-CMake suite maintained and supported by Kitware (kitware.com/cmake).
-Execute command: [
-  `cmake`
-  `-H.`
-  `-B/home/vdeo/EighthBroom3439/workspace/projects/lab07/_builds/default`
-  `-DCMAKE_TOOLCHAIN_FILE=/home/vdeo/EighthBroom3439/workspace/projects/lab07/tools/polly/default.cmake`
-  `-DCMAKE_INSTALL_PREFIX=/home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default`
-]
-
-[/home/vdeo/EighthBroom3439/workspace/projects/lab07]> "cmake" "-H." "-B/home/vdeo/EighthBroom3439/workspace/projects/lab07/_builds/default" "-DCMAKE_TOOLCHAIN_FILE=/home/vdeo/EighthBroom3439/workspace/projects/lab07/tools/polly/default.cmake" "-DCMAKE_INSTALL_PREFIX=/home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default"
-
-CMake Deprecation Warning at CMakeLists.txt:1 (cmake_minimum_required):
-  Compatibility with CMake < 3.10 will be removed from a future version of
-  CMake.
-
-  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
-  to tell CMake that the project requires at least <min> but has been updated
--- [polly] Used toolchain: Default
-  to work with policies introduced by <max> or earlier.
-
-
--- Configuring done (0.4s)
--- Generating done (0.0s)
--- Build files have been written to: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_builds/default
-Execute command: [
-  `cmake`
-  `--build`
-  `/home/vdeo/EighthBroom3439/workspace/projects/lab07/_builds/default`
-  `--target`
-  `install`
-  `--`
-]
-
-[/home/vdeo/EighthBroom3439/workspace/projects/lab07]> "cmake" "--build" "/home/vdeo/EighthBroom3439/workspace/projects/lab07/_builds/default" "--target" "install" "--"
-
-[ 14%] Built target print
-[ 28%] Built target gtest
-[ 42%] Built target gtest_main
-[ 57%] Built target check
-[ 71%] Built target demo
-[ 85%] Built target gmock
-[100%] Built target gmock_main
-Install the project...
--- Install configuration: ""
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/lib/libprint.a
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/print.hpp
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/cmake/print-config.cmake
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/cmake/print-config-noconfig.cmake
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/bin/demo
--- Up-to-date: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gmock
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gmock/gmock.h
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gmock/gmock-actions.h
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gmock/internal
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gmock/internal/gmock-internal-utils.h
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gmock/internal/gmock-pp.h
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gmock/internal/custom
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gmock/internal/custom/gmock-generated-actions.h
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gmock/internal/custom/README.md
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gmock/internal/custom/gmock-matchers.h
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gmock/internal/custom/gmock-port.h
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gmock/internal/gmock-port.h
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gmock/gmock-cardinalities.h
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gmock/gmock-nice-strict.h
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gmock/gmock-function-mocker.h
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gmock/gmock-matchers.h
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gmock/gmock-spec-builders.h
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gmock/gmock-more-actions.h
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gmock/gmock-more-matchers.h
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/lib/libgmock.a
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/lib/libgmock_main.a
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/lib/pkgconfig/gmock.pc
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/lib/pkgconfig/gmock_main.pc
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/lib/cmake/GTest/GTestTargets.cmake
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/lib/cmake/GTest/GTestTargets-noconfig.cmake
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/lib/cmake/GTest/GTestConfigVersion.cmake
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/lib/cmake/GTest/GTestConfig.cmake
--- Up-to-date: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gtest
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gtest/gtest-death-test.h
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gtest/gtest-message.h
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gtest/gtest.h
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gtest/gtest_prod.h
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gtest/internal
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gtest/internal/gtest-type-util.h
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gtest/internal/gtest-param-util.h
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gtest/internal/gtest-port-arch.h
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gtest/internal/gtest-death-test-internal.h
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gtest/internal/gtest-port.h
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gtest/internal/gtest-filepath.h
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gtest/internal/gtest-internal.h
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gtest/internal/gtest-string.h
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gtest/internal/custom
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gtest/internal/custom/gtest.h
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gtest/internal/custom/gtest-port.h
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gtest/internal/custom/gtest-printers.h
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gtest/internal/custom/README.md
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gtest/gtest-assertion-result.h
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gtest/gtest-typed-test.h
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gtest/gtest-test-part.h
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gtest/gtest-printers.h
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gtest/gtest_pred_impl.h
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gtest/gtest-matchers.h
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gtest/gtest-param-test.h
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/include/gtest/gtest-spi.h
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/lib/libgtest.a
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/lib/libgtest_main.a
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/lib/pkgconfig/gtest.pc
--- Installing: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_install/default/lib/pkgconfig/gtest_main.pc
--
-Log saved: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_logs/polly/default/log.txt
--
-Generate: 0:00:01.466855s
-Build: 0:00:01.336833s
--
-Total: 0:00:02.803837s
--
-SUCCESS
-```
-
-Отдельная структура установленных файлов
-```bash
-vdeo@deo:~/EighthBroom3439/workspace/projects/lab07$ tree _install/default
-_install/default
-├── bin
-│   └── demo
-├── cmake
-│   ├── print-config.cmake
-│   └── print-config-noconfig.cmake
-├── include
-│   ├── gmock
-│   │   ├── gmock-actions.h
-│   │   ├── gmock-cardinalities.h
-│   │   ├── gmock-function-mocker.h
-│   │   ├── gmock.h
-│   │   ├── gmock-matchers.h
-│   │   ├── gmock-more-actions.h
-│   │   ├── gmock-more-matchers.h
-│   │   ├── gmock-nice-strict.h
-│   │   ├── gmock-spec-builders.h
-│   │   └── internal
-│   │       ├── custom
-│   │       │   ├── gmock-generated-actions.h
-│   │       │   ├── gmock-matchers.h
-│   │       │   ├── gmock-port.h
-│   │       │   └── README.md
-│   │       ├── gmock-internal-utils.h
-│   │       ├── gmock-port.h
-│   │       └── gmock-pp.h
-│   ├── gtest
-│   │   ├── gtest-assertion-result.h
-│   │   ├── gtest-death-test.h
-│   │   ├── gtest.h
-│   │   ├── gtest-matchers.h
-│   │   ├── gtest-message.h
-│   │   ├── gtest-param-test.h
-│   │   ├── gtest_pred_impl.h
-│   │   ├── gtest-printers.h
-│   │   ├── gtest_prod.h
-│   │   ├── gtest-spi.h
-│   │   ├── gtest-test-part.h
-│   │   ├── gtest-typed-test.h
-│   │   └── internal
-│   │       ├── custom
-│   │       │   ├── gtest.h
-│   │       │   ├── gtest-port.h
-│   │       │   ├── gtest-printers.h
-│   │       │   └── README.md
-│   │       ├── gtest-death-test-internal.h
-│   │       ├── gtest-filepath.h
-│   │       ├── gtest-internal.h
-│   │       ├── gtest-param-util.h
-│   │       ├── gtest-port-arch.h
-│   │       ├── gtest-port.h
-│   │       ├── gtest-string.h
-│   │       └── gtest-type-util.h
-│   └── print.hpp
-└── lib
-    ├── cmake
-    │   └── GTest
-    │       ├── GTestConfig.cmake
-    │       ├── GTestConfigVersion.cmake
-    │       ├── GTestTargets.cmake
-    │       └── GTestTargets-noconfig.cmake
-    ├── libgmock.a
-    ├── libgmock_main.a
-    ├── libgtest.a
-    ├── libgtest_main.a
-    ├── libprint.a
-    └── pkgconfig
-        ├── gmock_main.pc
-        ├── gmock.pc
-        ├── gtest_main.pc
-        └── gtest.pc
-
-14 directories, 57 files
-```
-
-## 10. Был установлен clang
-```bash
-vdeo@deo:~/EighthBroom3439/workspace/projects/lab07$ sudo apt update
-Пол:1 http://deb.debian.org/debian trixie InRelease [140 kB]
-Пол:2 http://security.debian.org/debian-security trixie-security InRelease [43,4 kB]
-Пол:3 http://deb.debian.org/debian trixie-updates InRelease [47,3 kB]          
-Пол:4 http://security.debian.org/debian-security trixie-security/main Sources [170 kB]
-Пол:5 http://deb.debian.org/debian trixie/main Sources [10,5 MB]               
-Сущ:6 https://download.sublimetext.com apt/stable/ InRelease                   
-Пол:7 http://security.debian.org/debian-security trixie-security/main amd64 Packages [199 kB]
-Пол:8 http://security.debian.org/debian-security trixie-security/main Translation-en [120 kB]
-Пол:9 http://deb.debian.org/debian trixie/main amd64 Packages [9 671 kB]       
-Пол:10 http://deb.debian.org/debian trixie/main Translation-en [6 485 kB]
-Получено 27,4 MB за 7с (4 096 kB/s)                                            
-Может быть обновлено 224 пакета. Запустите «apt list --upgradable» для их показа.
-Уведомление: Репозиторий «http://deb.debian.org/debian trixie InRelease» изменил значение поля «Version» с «13.4» на «13.5»
-vdeo@deo:~/EighthBroom3439/workspace/projects/lab07$ sudo apt install clang --fix-missing
-Обновление:                                                       
-  libc-bin  libc-dev-bin  libc-l10n  libc6  libc6-dev  locales
-
-Установка:
-  clang
+vdeo@deo:~/EighthBroom3439/workspace/projects/lab08$ sudo mkdir -p /etc/apt/keyrings
+vdeo@deo:~/EighthBroom3439/workspace/projects/lab08$ curl -fsSL https://download.docker.com/linux/debian/gpg | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+vdeo@deo:~/EighthBroom3439/workspace/projects/lab08$ sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+Установка:                                                        
+  containerd.io         docker-ce      docker-compose-plugin
+  docker-buildx-plugin  docker-ce-cli
 
 Установка зависимостей:
-  clang-19                libclang1-19    libz3-dev
-  clang-tools-19          libffi-dev      llvm-19
-  lib32gcc-s1             libgc1          llvm-19-dev
-  lib32stdc++6            libncurses-dev  llvm-19-linker-tools
-  libc6-i386              libobjc-14-dev  llvm-19-runtime
-  libclang-common-19-dev  libobjc4        llvm-19-tools
-  libclang-cpp19          libpfm4         python3-pygments
-  libclang-rt-19-dev      libxml2-dev     python3-yaml
+  docker-ce-rootless-extras  iptables  libip4tc2  libip6tc2  pigz
 
 Предлагаемые пакеты:
-  clang-19-doc  ncurses-doc  llvm-19-doc          ttf-bitstream-vera
-  wasi-libc     pkg-config   python-pygments-doc
+  cgroupfs-mount  | cgroup-lite  docker-model-plugin  firewalld
 
 Сводка:
-  Обновление: 6, Установка: 25, Удаление: 0, Пропуск обновления: 218
-  Объём загрузки: 12,7 MB / 113 MB
-  Требуемое пространство: 689 MB / 21,9 GB доступно
+  Обновление: 0, Установка: 10, Удаление: 0, Пропуск обновления: 205
+  Объём загрузки: 99,5 MB
+  Требуемое пространство: 381 MB / 21,1 GB доступно
 
-Продолжить? [Д/н] Д
-Пол:1 http://deb.debian.org/debian trixie/main amd64 libc6-dev amd64 2.41-12+deb13u3 [1 992 kB]
-Пол:2 http://deb.debian.org/debian trixie/main amd64 libc-dev-bin amd64 2.41-12+deb13u3 [59,8 kB]
-Пол:3 http://deb.debian.org/debian trixie/main amd64 libc6 amd64 2.41-12+deb13u3 [2 850 kB]
-Пол:4 http://deb.debian.org/debian trixie/main amd64 libc-bin amd64 2.41-12+deb13u3 [638 kB]
-Пол:5 http://deb.debian.org/debian trixie/main amd64 libc-l10n all 2.41-12+deb13u3 [740 kB]
-Пол:6 http://deb.debian.org/debian trixie/main amd64 locales all 2.41-12+deb13u3 [3 925 kB]
-Пол:7 http://deb.debian.org/debian trixie/main amd64 libc6-i386 amd64 2.41-12+deb13u3 [2 544 kB]
-Получено 12,7 MB за 2с (5 147 kB/s)        
-Чтение журналов изменений... Выполнено
-Извлекаются шаблоны из пакетов: 100%
-Предварительная настройка пакетов …
-(Чтение базы данных … на данный момент установлено 141412 файлов и каталогов.)
-Подготовка к распаковке …/libc6-dev_2.41-12+deb13u3_amd64.deb …
-Распаковывается libc6-dev:amd64 (2.41-12+deb13u3) на замену (2.41-12+deb13u2) …
-Подготовка к распаковке …/libc-dev-bin_2.41-12+deb13u3_amd64.deb …
-Распаковывается libc-dev-bin (2.41-12+deb13u3) на замену (2.41-12+deb13u2) …
-Подготовка к распаковке …/libc6_2.41-12+deb13u3_amd64.deb …
-Распаковывается libc6:amd64 (2.41-12+deb13u3) на замену (2.41-12+deb13u2) …
-Настраивается пакет libc6:amd64 (2.41-12+deb13u3) …
-(Чтение базы данных … на данный момент установлено 141412 файлов и каталогов.)
-Подготовка к распаковке …/libc-bin_2.41-12+deb13u3_amd64.deb …
-Распаковывается libc-bin (2.41-12+deb13u3) на замену (2.41-12+deb13u2) …
-Настраивается пакет libc-bin (2.41-12+deb13u3) …
-(Чтение базы данных … на данный момент установлено 141412 файлов и каталогов.)
-Подготовка к распаковке …/00-libc-l10n_2.41-12+deb13u3_all.deb …
-Распаковывается libc-l10n (2.41-12+deb13u3) на замену (2.41-12+deb13u2) …
-Подготовка к распаковке …/01-locales_2.41-12+deb13u3_all.deb …
-Распаковывается locales (2.41-12+deb13u3) на замену (2.41-12+deb13u2) …
-Выбор ранее не выбранного пакета libclang-cpp19.
-Подготовка к распаковке …/02-libclang-cpp19_1%3a19.1.7-3+b1_amd64.deb …
-Распаковывается libclang-cpp19 (1:19.1.7-3+b1) …
-Выбор ранее не выбранного пакета libgc1:amd64.
-Подготовка к распаковке …/03-libgc1_1%3a8.2.8-1_amd64.deb …
-Распаковывается libgc1:amd64 (1:8.2.8-1) …
-Выбор ранее не выбранного пакета libobjc4:amd64.
-Подготовка к распаковке …/04-libobjc4_14.2.0-19_amd64.deb …
-Распаковывается libobjc4:amd64 (14.2.0-19) …
-Выбор ранее не выбранного пакета libobjc-14-dev:amd64.
-Подготовка к распаковке …/05-libobjc-14-dev_14.2.0-19_amd64.deb …
-Распаковывается libobjc-14-dev:amd64 (14.2.0-19) …
-Выбор ранее не выбранного пакета libclang-common-19-dev:amd64.
-Подготовка к распаковке …/06-libclang-common-19-dev_1%3a19.1.7-3+b1_amd64.deb …
-Распаковывается libclang-common-19-dev:amd64 (1:19.1.7-3+b1) …
-Выбор ранее не выбранного пакета llvm-19-linker-tools.
-Подготовка к распаковке …/07-llvm-19-linker-tools_1%3a19.1.7-3+b1_amd64.deb …
-Распаковывается llvm-19-linker-tools (1:19.1.7-3+b1) …
-Выбор ранее не выбранного пакета libclang1-19.
-Подготовка к распаковке …/08-libclang1-19_1%3a19.1.7-3+b1_amd64.deb …
-Распаковывается libclang1-19 (1:19.1.7-3+b1) …
-Выбор ранее не выбранного пакета clang-19.
-Подготовка к распаковке …/09-clang-19_1%3a19.1.7-3+b1_amd64.deb …
-Распаковывается clang-19 (1:19.1.7-3+b1) …
-Выбор ранее не выбранного пакета clang.
-Подготовка к распаковке …/10-clang_1%3a19.0-63_amd64.deb …
-Распаковывается clang (1:19.0-63) …
-Выбор ранее не выбранного пакета clang-tools-19.
-Подготовка к распаковке …/11-clang-tools-19_1%3a19.1.7-3+b1_amd64.deb …
-Распаковывается clang-tools-19 (1:19.1.7-3+b1) …
-Выбор ранее не выбранного пакета libc6-i386.
-Подготовка к распаковке …/12-libc6-i386_2.41-12+deb13u3_amd64.deb …
-Распаковывается libc6-i386 (2.41-12+deb13u3) …
-Выбор ранее не выбранного пакета lib32gcc-s1.
-Подготовка к распаковке …/13-lib32gcc-s1_14.2.0-19_amd64.deb …
-Распаковывается lib32gcc-s1 (14.2.0-19) …
-Выбор ранее не выбранного пакета lib32stdc++6.
-Подготовка к распаковке …/14-lib32stdc++6_14.2.0-19_amd64.deb …
-Распаковывается lib32stdc++6 (14.2.0-19) …
-Выбор ранее не выбранного пакета libclang-rt-19-dev:amd64.
-Подготовка к распаковке …/15-libclang-rt-19-dev_1%3a19.1.7-3+b1_amd64.deb …
-Распаковывается libclang-rt-19-dev:amd64 (1:19.1.7-3+b1) …
-Выбор ранее не выбранного пакета libffi-dev:amd64.
-Подготовка к распаковке …/16-libffi-dev_3.4.8-2_amd64.deb …
-Распаковывается libffi-dev:amd64 (3.4.8-2) …
-Выбор ранее не выбранного пакета libncurses-dev:amd64.
-Подготовка к распаковке …/17-libncurses-dev_6.5+20250216-2_amd64.deb …
-Распаковывается libncurses-dev:amd64 (6.5+20250216-2) …
-Выбор ранее не выбранного пакета libpfm4:amd64.
-Подготовка к распаковке …/18-libpfm4_4.13.0+git99-gc5587f9-1_amd64.deb …
-Распаковывается libpfm4:amd64 (4.13.0+git99-gc5587f9-1) …
-Выбор ранее не выбранного пакета libxml2-dev:amd64.
-Подготовка к распаковке …/19-libxml2-dev_2.12.7+dfsg+really2.9.14-2.1+deb13u2_am
-d64.deb …
-Распаковывается libxml2-dev:amd64 (2.12.7+dfsg+really2.9.14-2.1+deb13u2) …
-Выбор ранее не выбранного пакета libz3-dev:amd64.
-Подготовка к распаковке …/20-libz3-dev_4.13.3-1_amd64.deb …
-Распаковывается libz3-dev:amd64 (4.13.3-1) …
-Выбор ранее не выбранного пакета llvm-19-runtime.
-Подготовка к распаковке …/21-llvm-19-runtime_1%3a19.1.7-3+b1_amd64.deb …
-Распаковывается llvm-19-runtime (1:19.1.7-3+b1) …
-Выбор ранее не выбранного пакета llvm-19.
-Подготовка к распаковке …/22-llvm-19_1%3a19.1.7-3+b1_amd64.deb …
-Распаковывается llvm-19 (1:19.1.7-3+b1) …
-Выбор ранее не выбранного пакета python3-pygments.
-Подготовка к распаковке …/23-python3-pygments_2.18.0+dfsg-2_all.deb …
-Распаковывается python3-pygments (2.18.0+dfsg-2) …
-Выбор ранее не выбранного пакета python3-yaml.
-Подготовка к распаковке …/24-python3-yaml_6.0.2-1+b2_amd64.deb …
-Распаковывается python3-yaml (6.0.2-1+b2) …
-Выбор ранее не выбранного пакета llvm-19-tools.
-Подготовка к распаковке …/25-llvm-19-tools_1%3a19.1.7-3+b1_amd64.deb …
-Распаковывается llvm-19-tools (1:19.1.7-3+b1) …
-Выбор ранее не выбранного пакета llvm-19-dev.
-Подготовка к распаковке …/26-llvm-19-dev_1%3a19.1.7-3+b1_amd64.deb …
-Распаковывается llvm-19-dev (1:19.1.7-3+b1) …
-Настраивается пакет libz3-dev:amd64 (4.13.3-1) …
-Настраивается пакет libc-l10n (2.41-12+deb13u3) …
-Настраивается пакет libclang1-19 (1:19.1.7-3+b1) …
-Настраивается пакет libclang-common-19-dev:amd64 (1:19.1.7-3+b1) …
-Настраивается пакет python3-yaml (6.0.2-1+b2) …
-Настраивается пакет libffi-dev:amd64 (3.4.8-2) …
-Настраивается пакет locales (2.41-12+deb13u3) …
-Generating locales (this might take a while)...
-  ru_RU.UTF-8... done
-Generation complete.
-Настраивается пакет python3-pygments (2.18.0+dfsg-2) …
-Настраивается пакет libxml2-dev:amd64 (2.12.7+dfsg+really2.9.14-2.1+deb13u2) …
-Настраивается пакет libpfm4:amd64 (4.13.0+git99-gc5587f9-1) …
-Настраивается пакет libgc1:amd64 (1:8.2.8-1) …
-Настраивается пакет libc6-i386 (2.41-12+deb13u3) …
-Настраивается пакет llvm-19-linker-tools (1:19.1.7-3+b1) …
-Настраивается пакет llvm-19-runtime (1:19.1.7-3+b1) …
-Настраивается пакет libc-dev-bin (2.41-12+deb13u3) …
-Настраивается пакет llvm-19-tools (1:19.1.7-3+b1) …
-Настраивается пакет libclang-cpp19 (1:19.1.7-3+b1) …
-Настраивается пакет libobjc4:amd64 (14.2.0-19) …
-Настраивается пакет libobjc-14-dev:amd64 (14.2.0-19) …
-Настраивается пакет lib32gcc-s1 (14.2.0-19) …
-Настраивается пакет lib32stdc++6 (14.2.0-19) …
-Настраивается пакет libclang-rt-19-dev:amd64 (1:19.1.7-3+b1) …
-Настраивается пакет libc6-dev:amd64 (2.41-12+deb13u3) …
-Настраивается пакет llvm-19 (1:19.1.7-3+b1) …
-Настраивается пакет libncurses-dev:amd64 (6.5+20250216-2) …
-Настраивается пакет clang-19 (1:19.1.7-3+b1) …
-Настраивается пакет clang-tools-19 (1:19.1.7-3+b1) …
-Настраивается пакет clang (1:19.0-63) …
-Настраивается пакет llvm-19-dev (1:19.1.7-3+b1) …
-Обрабатываются триггеры для libc-bin (2.41-12+deb13u3) …
-Обрабатываются триггеры для systemd (257.9-1~deb13u1) …
+Пол:1 http://deb.debian.org/debian trixie/main amd64 libip4tc2 amd64 1.8.11-2 [20,0 kB]
+Пол:2 http://deb.debian.org/debian trixie/main amd64 libip6tc2 amd64 1.8.11-2 [20,3 kB]
+Пол:3 https://download.docker.com/linux/debian bookworm/stable amd64 containerd.io amd64 2.2.4-1~debian.12~bookworm [23,6 MB]
+Пол:4 http://deb.debian.org/debian trixie/main amd64 iptables amd64 1.8.11-2 [361 kB]
+Пол:5 http://deb.debian.org/debian trixie/main amd64 pigz amd64 2.8-1 [62,7 kB]
+Пол:6 https://download.docker.com/linux/debian bookworm/stable amd64 docker-ce-cli amd64 5:29.5.2-1~debian.12~bookworm [17,0 MB]
+Пол:7 https://download.docker.com/linux/debian bookworm/stable amd64 docker-ce amd64 5:29.5.2-1~debian.12~bookworm [22,9 MB]
+Пол:8 https://download.docker.com/linux/debian bookworm/stable amd64 docker-buildx-plugin amd64 0.34.1-1~debian.12~bookworm [17,2 MB]
+Пол:9 https://download.docker.com/linux/debian bookworm/stable amd64 docker-ce-rootless-extras amd64 5:29.5.2-1~debian.12~bookworm [10,2 MB]
+Пол:10 https://download.docker.com/linux/debian bookworm/stable amd64 docker-compose-plugin amd64 5.1.4-1~debian.12~bookworm [8 127 kB]
+Получено 99,5 MB за 15с (6 836 kB/s)                                           
+Выбор ранее не выбранного пакета containerd.io.
+(Чтение базы данных … на данный момент установлено 146248 файлов и каталогов.)
+Подготовка к распаковке …/0-containerd.io_2.2.4-1~debian.12~bookworm_amd64.deb …
+Распаковывается containerd.io (2.2.4-1~debian.12~bookworm) …
+Выбор ранее не выбранного пакета docker-ce-cli.
+Подготовка к распаковке …/1-docker-ce-cli_5%3a29.5.2-1~debian.12~bookworm_amd64.
+deb …
+Распаковывается docker-ce-cli (5:29.5.2-1~debian.12~bookworm) …
+Выбор ранее не выбранного пакета libip4tc2:amd64.
+Подготовка к распаковке …/2-libip4tc2_1.8.11-2_amd64.deb …
+Распаковывается libip4tc2:amd64 (1.8.11-2) …
+Выбор ранее не выбранного пакета libip6tc2:amd64.
+Подготовка к распаковке …/3-libip6tc2_1.8.11-2_amd64.deb …
+Распаковывается libip6tc2:amd64 (1.8.11-2) …
+Выбор ранее не выбранного пакета iptables.
+Подготовка к распаковке …/4-iptables_1.8.11-2_amd64.deb …
+Распаковывается iptables (1.8.11-2) …
+Выбор ранее не выбранного пакета docker-ce.
+Подготовка к распаковке …/5-docker-ce_5%3a29.5.2-1~debian.12~bookworm_amd64.deb 
+…
+Распаковывается docker-ce (5:29.5.2-1~debian.12~bookworm) …
+Выбор ранее не выбранного пакета pigz.
+Подготовка к распаковке …/6-pigz_2.8-1_amd64.deb …
+Распаковывается pigz (2.8-1) …
+Выбор ранее не выбранного пакета docker-buildx-plugin.
+Подготовка к распаковке …/7-docker-buildx-plugin_0.34.1-1~debian.12~bookworm_amd
+64.deb …
+Распаковывается docker-buildx-plugin (0.34.1-1~debian.12~bookworm) …
+Выбор ранее не выбранного пакета docker-ce-rootless-extras.
+Подготовка к распаковке …/8-docker-ce-rootless-extras_5%3a29.5.2-1~debian.12~boo
+kworm_amd64.deb …
+Распаковывается docker-ce-rootless-extras (5:29.5.2-1~debian.12~bookworm) …
+Выбор ранее не выбранного пакета docker-compose-plugin.
+Подготовка к распаковке …/9-docker-compose-plugin_5.1.4-1~debian.12~bookworm_amd
+64.deb …
+Распаковывается docker-compose-plugin (5.1.4-1~debian.12~bookworm) …
+Настраивается пакет libip4tc2:amd64 (1.8.11-2) …
+Настраивается пакет libip6tc2:amd64 (1.8.11-2) …
+Настраивается пакет docker-buildx-plugin (0.34.1-1~debian.12~bookworm) …
+Настраивается пакет containerd.io (2.2.4-1~debian.12~bookworm) …
+Created symlink '/etc/systemd/system/multi-user.target.wants/containerd.service'
+ → '/usr/lib/systemd/system/containerd.service'.
+Настраивается пакет docker-compose-plugin (5.1.4-1~debian.12~bookworm) …
+Настраивается пакет docker-ce-cli (5:29.5.2-1~debian.12~bookworm) …
+Настраивается пакет pigz (2.8-1) …
+Настраивается пакет docker-ce-rootless-extras (5:29.5.2-1~debian.12~bookworm) …
+Настраивается пакет iptables (1.8.11-2) …
+update-alternatives: используется /usr/sbin/iptables-legacy для предоставления /
+usr/sbin/iptables (iptables) в автоматическом режиме
+update-alternatives: используется /usr/sbin/ip6tables-legacy для предоставления 
+/usr/sbin/ip6tables (ip6tables) в автоматическом режиме
+update-alternatives: используется /usr/sbin/iptables-nft для предоставления /usr
+/sbin/iptables (iptables) в автоматическом режиме
+update-alternatives: используется /usr/sbin/ip6tables-nft для предоставления /us
+r/sbin/ip6tables (ip6tables) в автоматическом режиме
+update-alternatives: используется /usr/sbin/arptables-nft для предоставления /us
+r/sbin/arptables (arptables) в автоматическом режиме
+update-alternatives: используется /usr/sbin/ebtables-nft для предоставления /usr
+/sbin/ebtables (ebtables) в автоматическом режиме
+Настраивается пакет docker-ce (5:29.5.2-1~debian.12~bookworm) …
+Created symlink '/etc/systemd/system/multi-user.target.wants/docker.service' → '
+/usr/lib/systemd/system/docker.service'.
+Created symlink '/etc/systemd/system/sockets.target.wants/docker.socket' → '/usr
+/lib/systemd/system/docker.socket'.
 Обрабатываются триггеры для man-db (2.13.1-1) …
-Обрабатываются триггеры для base-files (13.8+deb13u2) …
+Обрабатываются триггеры для libc-bin (2.41-12+deb13u3) …
 ```
-## 11. Также было проведено тестирование через clang
+## 4. Пользователь был добавлен в группу Docker, а также была произведена проверка корректности установки Docker
 ```bash
-vdeo@deo:~/EighthBroom3439/workspace/projects/lab07$ tools/polly/bin/polly.py --toolchain clang-cxx14 --test
-Python version: 3.13
-Build dir: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_builds/clang-cxx14
-Execute command: [
-  `which`
-  `cmake`
+vdeo@deo:~/EighthBroom3439/workspace/projects/lab08$ sudo usermod -aG docker $USER
+vdeo@deo:~/EighthBroom3439/workspace/projects/lab08$ newgrp docker
+vdeo@deo:~/EighthBroom3439/workspace/projects/lab08$ docker --version
+Docker version 29.5.2, build 79eb04c
+vdeo@deo:~/EighthBroom3439/workspace/projects/lab08$ docker run hello-world
+Unable to find image 'hello-world:latest' locally
+latest: Pulling from library/hello-world
+4f55086f7dd0: Pull complete 
+d5e71e642bf5: Download complete 
+Digest: sha256:0e760fdfbc48ba8041e7c6db999bb40bfca508b4be580ac75d32c4e29d202ce1
+Status: Downloaded newer image for hello-world:latest
+
+Hello from Docker!
+This message shows that your installation appears to be working correctly.
+
+To generate this message, Docker took the following steps:
+ 1. The Docker client contacted the Docker daemon.
+ 2. The Docker daemon pulled the "hello-world" image from the Docker Hub.
+    (amd64)
+ 3. The Docker daemon created a new container from that image which runs the
+    executable that produces the output you are currently reading.
+ 4. The Docker daemon streamed that output to the Docker client, which sent it
+    to your terminal.
+
+To try something more ambitious, you can run an Ubuntu container with:
+ $ docker run -it ubuntu bash
+
+Share images, automate workflows, and more with a free Docker ID:
+ https://hub.docker.com/
+
+For more examples and ideas, visit:
+ https://docs.docker.com/get-started/
+
+```
+
+## 5. Был собран Docker-образ
+```bash
+vdeo@deo:~/EighthBroom3439/workspace/projects/lab08$ docker build --no-cache -t logger .
+[+] Building 117.7s (14/14) FINISHED                             docker:default
+ => [internal] load build definition from Dockerfile                       0.0s
+ => => transferring dockerfile: 434B                                       0.0s
+ => [internal] load metadata for docker.io/library/ubuntu:20.04            2.4s
+ => [internal] load .dockerignore                                          0.0s
+ => => transferring context: 2B                                            0.0s
+ => [1/9] FROM docker.io/library/ubuntu:20.04@sha256:8feb4d8ca5354def3d8f  5.2s
+ => => resolve docker.io/library/ubuntu:20.04@sha256:8feb4d8ca5354def3d8f  0.0s
+ => => sha256:13b7e930469f6d3575a320709035c6acf6f5485a7 27.51MB / 27.51MB  4.3s
+ => => extracting sha256:13b7e930469f6d3575a320709035c6acf6f5485a76abcf03  0.9s
+ => [internal] load build context                                          0.1s
+ => => transferring context: 156.10kB                                      0.0s
+ => [2/9] RUN apt update                                                   9.8s
+ => [3/9] RUN apt install -yy gcc g++ cmake git                           42.3s 
+ => [4/9] COPY . print/                                                    2.5s 
+ => [5/9] WORKDIR print                                                    0.3s 
+ => [6/9] RUN cmake -H. -B_build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTA  6.6s 
+ => [7/9] RUN cmake --build _build                                        22.5s 
+ => [8/9] RUN cmake --build _build --target install                        0.8s 
+ => [9/9] WORKDIR _install/bin                                             0.3s 
+ => exporting to image                                                    24.6s 
+ => => exporting layers                                                   19.3s 
+ => => exporting manifest sha256:3e9e6a1ddce98f73949b37c5b2dd7df5b56f701b  0.0s 
+ => => exporting config sha256:c40122fa2caf4cd75470534eec1f76a037a84cd8e5  0.0s
+ => => exporting attestation manifest sha256:a6f11268c7ccc1c3d28fd58e3f0a  0.0s
+ => => exporting manifest list sha256:4b78c8a110576df442efe8aa36433efcff1  0.0s
+ => => naming to docker.io/library/logger:latest                           0.0s
+ => => unpacking to docker.io/library/logger:latest                        5.2s
+
+ 3 warnings found (use docker --debug to expand):
+ - WorkdirRelativePath: Relative workdir "print" can have unexpected results if the base image changes (line 10)
+ - LegacyKeyValueFormat: "ENV key=value" should be used instead of legacy "ENV key value" format (line 16)
+ - JSONArgsRecommended: JSON arguments recommended for ENTRYPOINT to prevent unintended behavior related to OS signals (line 22)
+```
+
+## 6. Был запущен контейнер
+```bash
+vdeo@deo:~/EighthBroom3439/workspace/projects/lab08$ mkdir -p logs
+vdeo@deo:~/EighthBroom3439/workspace/projects/lab08$ docker run -it -v "$(pwd)/logs/:/home/logs/" logger
+text1
+text2
+text3
+vdeo@deo:~/EighthBroom3439/workspace/projects/lab08$ cat logs/log.txt 
+text1
+text2
+text3
+```
+Результат представлен ниже:
+```bash
+vdeo@deo:~/EighthBroom3439/workspace/projects/lab08$ sudo docker inspect logger
+[sudo] пароль для vdeo: 
+[
+    {
+        "Id": "sha256:4b78c8a110576df442efe8aa36433efcff13ff3e39fdb4215b7b6f6a0398ee5c",
+        "RepoTags": [
+            "logger:latest"
+        ],
+        "RepoDigests": [
+            "logger@sha256:4b78c8a110576df442efe8aa36433efcff13ff3e39fdb4215b7b6f6a0398ee5c"
+        ],
+        "Comment": "buildkit.dockerfile.v0",
+        "Created": "2026-05-31T17:19:45.485475681+03:00",
+        "Config": {
+            "Env": [
+                "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "DEBIAN_FRONTEND=noninteractive",
+                "TZ=Etc/UTC",
+                "LOG_PATH=/home/logs/log.txt"
+            ],
+            "Entrypoint": [
+                "/bin/sh",
+                "-c",
+                "./demo"
+            ],
+            "Volumes": {
+                "/home/logs": {}
+            },
+            "WorkingDir": "/print/_install/bin",
+            "Labels": {
+                "org.opencontainers.image.ref.name": "ubuntu",
+                "org.opencontainers.image.version": "20.04"
+            }
+        },
+        "Architecture": "amd64",
+        "Os": "linux",
+        "Size": 214923304,
+        "RootFS": {
+            "Type": "layers",
+            "Layers": [
+                "sha256:470b66ea5123c93b0d5606e4213bf9e47d3d426b640d32472e4ac213186c4bb6",
+                "sha256:50304e4d3d4f714732df305cf6e97733f5757a204b15d2459fdf5289f47dcc26",
+                "sha256:6f6393e31668241d6cdf57c366c51587e6f4c16d5c557ecc6106807ee0c61b24",
+                "sha256:db589748115cc6c47b1439c7c58250681a85c91e0d59e5ec54af4918d2fa5a28",
+                "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+                "sha256:666b6984ec7acb12cc91ad48e031d66e26629d7e1f1d2d8985e2503ebe5024b4",
+                "sha256:1c19af52265351faffe827206037efd73f02df502afa0cd31cb53bce02023a4a",
+                "sha256:f4c3b59cab88c186d3e4c820a6ce9c4b8390f1386e6c220ffb34300b578a19a0",
+                "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+            ]
+        },
+        "Metadata": {
+            "LastTagTime": "2026-05-31T14:20:04.883791399Z"
+        },
+        "Descriptor": {
+            "mediaType": "application/vnd.oci.image.index.v1+json",
+            "digest": "sha256:4b78c8a110576df442efe8aa36433efcff13ff3e39fdb4215b7b6f6a0398ee5c",
+            "size": 856
+        },
+        "Identity": {
+            "Build": [
+                {
+                    "Ref": "xsl6b3mor3pcy5cpayr36cq5o",
+                    "CreatedAt": "2026-05-31T17:20:10.056306224+03:00"
+                }
+            ]
+        }
+    }
 ]
+```
 
-[/home/vdeo/EighthBroom3439/workspace/projects/lab07]> "which" "cmake"
+## 7. Был отредактирован .github/workflows/ci.yml
+```bash
+vdeo@deo:~/EighthBroom3439/workspace/projects/lab08$ cat .github/workflows/ci.yml 
+name: CMake CI
 
-/usr/bin/cmake
-Execute command: [
-  `cmake`
-  `--version`
-]
+on:
+  push:
+    branches: [ master, main ]
+  pull_request:
+    branches: [ master, main ]
 
-[/home/vdeo/EighthBroom3439/workspace/projects/lab07]> "cmake" "--version"
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      with:
+        submodules: true
+    - name: Install CMake
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y cmake cmake-data
+    - name: Configure CMake
+      run: cmake -H. -B_build -DCMAKE_INSTALL_PREFIX=_install -DBUILD_TESTS=ON
+    - name: Build
+      run: cmake --build _build
+    - name: Install
+      run: cmake --build _build --target install
+    - name: Run tests
+      run: cmake --build _build --target test -- ARGS=--verbose
 
-cmake version 3.31.6
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Docker image
+        run: docker build -t logger .
 
-CMake suite maintained and supported by Kitware (kitware.com/cmake).
-Execute command: [
-  `cmake`
-  `-H.`
-  `-B/home/vdeo/EighthBroom3439/workspace/projects/lab07/_builds/clang-cxx14`
-  `-GUnix Makefiles`
-  `-DCMAKE_TOOLCHAIN_FILE=/home/vdeo/EighthBroom3439/workspace/projects/lab07/tools/polly/clang-cxx14.cmake`
-]
-
-[/home/vdeo/EighthBroom3439/workspace/projects/lab07]> "cmake" "-H." "-B/home/vdeo/EighthBroom3439/workspace/projects/lab07/_builds/clang-cxx14" "-GUnix Makefiles" "-DCMAKE_TOOLCHAIN_FILE=/home/vdeo/EighthBroom3439/workspace/projects/lab07/tools/polly/clang-cxx14.cmake"
-
-CMake Deprecation Warning at CMakeLists.txt:1 (cmake_minimum_required):
-  Compatibility with CMake < 3.10 will be removed from a future version of
-  CMake.
-
-  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
-  to tell CMake that the project requires at least <min> but has been updated
-  to work with policies introduced by <max> or earlier.
-
-
--- [polly] Used toolchain: clang / c++14 support
--- The C compiler identification is Clang 19.1.7
--- The CXX compiler identification is Clang 19.1.7
--- Detecting C compiler ABI info
--- Detecting C compiler ABI info - done
--- Check for working C compiler: /usr/bin/clang - skipped
--- Detecting C compile features
--- Detecting C compile features - done
--- Detecting CXX compiler ABI info
--- Detecting CXX compiler ABI info - done
--- Check for working CXX compiler: /usr/bin/clang++ - skipped
--- Detecting CXX compile features
--- Detecting CXX compile features - done
--- Performing Test CMAKE_HAVE_LIBC_PTHREAD
--- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
--- Found Threads: TRUE
--- Configuring done (51.5s)
--- Generating done (0.0s)
--- Build files have been written to: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_builds/clang-cxx14
-Execute command: [
-  `cmake`
-  `--build`
-  `/home/vdeo/EighthBroom3439/workspace/projects/lab07/_builds/clang-cxx14`
-  `--`
-]
-
-[/home/vdeo/EighthBroom3439/workspace/projects/lab07]> "cmake" "--build" "/home/vdeo/EighthBroom3439/workspace/projects/lab07/_builds/clang-cxx14" "--"
-
-[  7%] Building CXX object CMakeFiles/print.dir/sources/print.cpp.o
-[ 14%] Linking CXX static library libprint.a
-[ 14%] Built target print
-[ 21%] Building CXX object _deps/googletest-build/googletest/CMakeFiles/gtest.dir/src/gtest-all.cc.o
-[ 28%] Linking CXX static library ../../../lib/libgtest.a
-[ 28%] Built target gtest
-[ 35%] Building CXX object _deps/googletest-build/googletest/CMakeFiles/gtest_main.dir/src/gtest_main.cc.o
-[ 42%] Linking CXX static library ../../../lib/libgtest_main.a
-[ 42%] Built target gtest_main
-[ 50%] Building CXX object CMakeFiles/check.dir/tests/test1.cpp.o
-[ 57%] Linking CXX executable check
-[ 57%] Built target check
-[ 64%] Building CXX object CMakeFiles/demo.dir/demo/main.cpp.o
-[ 71%] Linking CXX executable demo
-[ 71%] Built target demo
-[ 78%] Building CXX object _deps/googletest-build/googlemock/CMakeFiles/gmock.dir/src/gmock-all.cc.o
-[ 85%] Linking CXX static library ../../../lib/libgmock.a
-[ 85%] Built target gmock
-[ 92%] Building CXX object _deps/googletest-build/googlemock/CMakeFiles/gmock_main.dir/src/gmock_main.cc.o
-[100%] Linking CXX static library ../../../lib/libgmock_main.a
-[100%] Built target gmock_main
-Run tests
-Execute command: [
-  `ctest`
-]
-
-[/home/vdeo/EighthBroom3439/workspace/projects/lab07/_builds/clang-cxx14]> "ctest"
-
-Test project /home/vdeo/EighthBroom3439/workspace/projects/lab07/_builds/clang-cxx14
-    Start 1: check
-1/1 Test #1: check ............................   Passed    0.01 sec
-
-100% tests passed, 0 tests failed out of 1
-
-Total Test time (real) =   0.01 sec
--
-Log saved: /home/vdeo/EighthBroom3439/workspace/projects/lab07/_logs/polly/clang-cxx14/log.txt
--
-Generate: 0:00:52.568131s
-Build: 0:00:14.760845s
-Test: 0:00:00.024728s
--
-Total: 0:01:07.353971s
--
-SUCCESS
 ```
